@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task 1</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+    
+    <div class="container">
+        <div class="form mt-5">
+            <form class="p-5 w-75 rounded needs-validation" style="margin-left: 7rem; background-color:ghostwhite;" novalidate>
+                <h4 class="text-center">Login</h4>
+                <div class="email mt-4 mb-4 mx-5">
+                <label for="email" class="form-label mx-4">Email</label>
+                <input id="email" class="form-control email mx-4 w-100" type="email" pattern="[a-z0-9._%+\-]+@[a-z0-9.\-]+\.[a-z]{2,}$" placeholder="Enter Your Email" required>
+                <div class="invalid-feedback">Please enter a valid email.</div>
+
+            </div>
+            <div class="pass mt-4 mb-4 mx-5">
+                <label for="pass" class="form-label mx-4">Password</label>
+                <input id="pass" class="form-control pass mx-4 w-100" type="password" placeholder="Enter You Email Password" required>
+            </div>
+            <button type="submit" id="login" class="btn btn-primary" style="margin-left: 4.5rem;">Login</button>
+            </form>
+        </div>
+    </div>
+    
+    
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="script.js"></script>
+    <script>document.addEventListener("DOMContentLoaded",function(){
+
+          const forms = document.querySelectorAll('.needs-validation')
+          Array.from(forms).forEach(form => {
+            form.addEventListener('submit', event => {
+                if (!form.checkValidity()) {
+                    event.preventDefault()
+                    event.stopPropagation()
+                }
+                form.classList.add('was-validated')
+            }, false)
+        });
+
+        Login();
+      
+    });</script>
+</body>
+</html>

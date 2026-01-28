@@ -1,0 +1,42 @@
+
+.txn-gap {
+    min-height: 36px;
+    margin: 10px 0;
+    padding: 6px;
+    border: 2px dashed #bbb;
+    border-radius: 6px;
+}
+
+.txn-card {
+    padding: 8px;
+    margin: 6px 0;
+    background: green;
+    border-radius: 4px;
+    cursor: grab;
+    color: white;
+}
+
+a{
+    text-decoration: none;
+    color: black;
+    font-weight: 700;
+}
+
+.sortable-ghost {
+    opacity: 0.4;
+}
+
+.txn-gap.matched { 
+    border-color: green; 
+}
+
+.txn-gap.unmatched { 
+    border-color: red; 
+}
+
+.transaction-card {
+    border-radius: 4px;
+    height: 45px;
+    display: flex;
+    align-items: center;
+}
