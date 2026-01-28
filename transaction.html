@@ -35,6 +35,7 @@
 
             <div class="col-4 text-end">
                 <button type="button" id="reconciledBtn" class="btn btn-success px-4">Reconciliation</button>
+                <button type="button" id="exclude" class="btn btn-warning px-4">Exclude</button>
             </div>
         </div>
 
@@ -52,6 +53,17 @@
     <script>
         document.addEventListener("DOMContentLoaded", () => {
             displayTransaction();
+
+            const currentPage = window.location.pathname.split("/").pop();
+
+
+            document.querySelectorAll(".col-4 a").forEach(link => {
+                if (link.getAttribute("href") === currentPage) {
+                    link.style.textDecoration = "underline";
+                    link.style.fontWeight = "600";
+                }
+            });
+
 
             Sortable.create(document.getElementById("toCmp"), {
                 group: "txn",
@@ -72,7 +84,8 @@
                 });
             });
 
-                Reconciliations(); 
+                Reconciliations();
+                Excluded(); 
         });
     </script>
 </body>

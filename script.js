@@ -37,67 +37,105 @@ function validateGap(gap) {
 
 function displayTransaction() {
 
-    const fromCmp = JSON.parse(localStorage.getItem("fromCmp")) || [];
-    const toCmp   = JSON.parse(localStorage.getItem("toCmp")) || [];
-    const reconciledTxns = JSON.parse(localStorage.getItem("reconciledTxns")) || [];
-
-    console.log("from:",fromCmp);
+    const fromCmp     = JSON.parse(localStorage.getItem("fromCmp")) || [];
+    const toCmp       = JSON.parse(localStorage.getItem("toCmp")) || [];
+    const reconciled  = JSON.parse(localStorage.getItem("reconciledTxns")) || [];
+    const excluded    = JSON.parse(localStorage.getItem("excludedTxns")) || [];
 
     const fromCmpList = document.getElementById("fromCmp");
-    const gapList = document.getElementById("gap");
+    const gapList     = document.getElementById("gap");
     const toCmpList   = document.getElementById("toCmp");
 
     fromCmpList.innerHTML = "";
-    gapList.innerHTML = "";
-    toCmpList.innerHTML = "";
+    gapList.innerHTML     = "";
+    toCmpList.innerHTML   = "";
 
-       const unreconciledFrom = fromCmp.filter(f => {
-        return !reconciledTxns.some(r => r.fromId === f.transactionId.toString());
-    });
+    const isHidden = (type, id) =>
+        reconciled.some(r => r.type === type && r.transactionId == id) ||
+        excluded.some(e   => e.type === type && e.transactionId == id);
 
-  
-    const unreconciledTo = toCmp.filter(t => {
-        return !reconciledTxns.some(r => r.toIds.includes(t.transactionId.toString()));
-    });
+   
+    fromCmp.forEach(txn => {
 
-  
-    unreconciledFrom.forEach(txn => {
-
-        const fromCmpContainer = document.createElement("div");
-        fromCmpContainer.className = "txn-card px-4";
-        fromCmpContainer.dataset.fromId = txn.transactionId;
-        fromCmpContainer.dataset.amount = txn.amount;
-
-        fromCmpContainer.innerHTML = `
-            <span>${txn.transactionType} : ${txn.date}</span>
-            <span>$${txn.amount}</span>
-        `;
-        fromCmpList.appendChild(fromCmpContainer);
+        if (isHidden("from", txn.transactionId)) return;
 
         
-        const gapContainer = document.createElement("div");
-        gapContainer.className = "txn-gap";
-        gapContainer.dataset.fromId = txn.transactionId;
-        gapList.appendChild(gapContainer);
+        const fromWrap = document.createElement("div");
+        fromWrap.className = "d-flex align-items-start gap-2 mb-3";
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.className = "from-check";
+        checkbox.value = txn.transactionId;
+
+        const fromCard = document.createElement("div");
+        fromCard.className = "txn-card px-4 w-100";
+        fromCard.dataset.fromId = txn.transactionId;
+        fromCard.dataset.amount = txn.amount;
+
+        fromCard.innerHTML = `
+            <div>${txn.transactionType} : ${txn.date}</div>
+            <div>$${txn.amount}</div>
+        `;
+
+        fromWrap.appendChild(checkbox);
+        fromWrap.appendChild(fromCard);
+        fromCmpList.appendChild(fromWrap);
+
+
+        const gap = document.createElement("div");
+        gap.className = "txn-gap mb-3 p-2";
+        gap.dataset.fromId = txn.transactionId;
+
+        gapList.appendChild(gap);
+
+        
+        Sortable.create(gap, {
+            group: "txn",
+            animation: 150,
+            sort: true,
+
+            onAdd:    e => validateGap(e.to),
+            onUpdate: e => validateGap(e.to),
+            onRemove: e => validateGap(e.from)
+        });
     });
 
     
-    unreconciledTo.forEach(txn => {
+    toCmp.forEach(txn => {
 
-        const div = document.createElement("div");
-        div.className = "txn-card px-4";
-        div.dataset.toId = txn.transactionId;
-        div.dataset.amount = txn.amount; 
+        if (isHidden("to", txn.transactionId)) return;
 
-        div.innerHTML = `
-            <span>${txn.transactionType} : ${txn.date}</span>
-            <span>$${txn.amount}</span>
+        const toWrap = document.createElement("div");
+        toWrap.className = "d-flex align-items-start gap-2 mb-3";
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.className = "to-check";
+        checkbox.value = txn.transactionId;
+
+        const toCard = document.createElement("div");
+        toCard.className = "txn-card px-4 w-100";
+        toCard.dataset.toId = txn.transactionId;
+        toCard.dataset.amount = txn.amount;
+
+        toCard.innerHTML = `
+            <div>${txn.transactionType} : ${txn.date}</div>
+            <div>$${txn.amount}</div>
         `;
 
-        toCmpList.appendChild(div);
+        toWrap.appendChild(checkbox);
+        toWrap.appendChild(toCard);
+        toCmpList.appendChild(toWrap);
     });
 
+    Sortable.create(toCmpList, {
+        group: "txn",
+        animation: 150,
+        sort: false
+    });
 }
+
 
 
 function getTransaction(){
@@ -182,121 +220,150 @@ function LogOut(){
 
 function Reconciliations() {
 
-    document.getElementById("reconciledBtn").addEventListener("click", function(e) {
-   
-        const reconciled = [];
+    document.getElementById("reconciledBtn").addEventListener("click", function () {
+
+        let reconciledToAdd = [];
         let wrong = false;
-    
+
+        
         document.querySelectorAll(".txn-gap").forEach(gap => {
 
-            if (!gap.querySelector(".txn-card")) return;
+            const toCards = gap.querySelectorAll(".txn-card");
+            if (!toCards.length) return; 
 
-            const isValid = validateGap(gap);
-    
+            const isValid = validateGap(gap); 
+
             if (!isValid) {
                 wrong = true;
                 return;
             }
 
-            if (isValid) {
-                reconciled.push({
-                    fromId: gap.dataset.fromId,
-                    toIds: [...gap.querySelectorAll(".txn-card")].map(c => c.dataset.toId)
+            const fromId = gap.dataset.fromId;
+
+           
+            reconciledToAdd.push({
+                type: "from",
+                transactionId: fromId
+            });
+
+          
+            toCards.forEach(card => {
+                reconciledToAdd.push({
+                    type: "to",
+                    transactionId: card.dataset.toId
                 });
-            }
+            });
         });
 
-        if (wrong || reconciled.length === 0) {
+        if (wrong || reconciledToAdd.length === 0) {
             alert("Debit & Credit must match before reconciliation");
             return;
         }
 
+        
+        let existing = JSON.parse(localStorage.getItem("reconciledTxns")) || [];
 
-        const getReconciled = JSON.parse(localStorage.getItem("reconciledTxns")) || [];
+        reconciledToAdd.forEach(item => {
+            const exists = existing.some(e =>
+                e.type === item.type &&
+                e.transactionId === item.transactionId
+            );
 
-        reconciled.forEach(newItem => {
-            const existingItem = getReconciled.find(e => e.fromId === newItem.fromId);
-            if (existingItem) {
-
-                newItem.toIds.forEach(id => {
-                    if (!existingItem.toIds.includes(id)) {
-                        existingItem.toIds.push(id);
-                    }
-                });
-            } 
-            else {
-                getReconciled.push(newItem);
+            if (!exists) {
+                existing.push(item);
             }
         });
 
-        localStorage.setItem("reconciledTxns", JSON.stringify(getReconciled));
+        localStorage.setItem("reconciledTxns", JSON.stringify(existing));
 
-        alert("Reconciliation successful ");
+        alert("Reconciliation successful");
+
+  
+        renderPairs();
     });
 }
+
 
 
 function renderPairs() {
 
-    const fromData = JSON.parse(localStorage.getItem('fromCmp')) || [];
-    const toData = JSON.parse(localStorage.getItem('toCmp')) || [];
-    const reconciledTxns = JSON.parse(localStorage.getItem('reconciledTxns')) || [];
+    const fromData = JSON.parse(localStorage.getItem("fromCmp")) || [];
+    const toData   = JSON.parse(localStorage.getItem("toCmp")) || [];
+    const reconciledTxns = JSON.parse(localStorage.getItem("reconciledTxns")) || [];
 
-    const fromDiv = document.getElementById('fromCmp');
-    const toDiv = document.getElementById('toCmp');
+    const fromDiv = document.getElementById("fromCmp");
+    const toDiv   = document.getElementById("toCmp");
 
-  
-    fromDiv.innerHTML = '';
-    toDiv.innerHTML = '';
+    fromDiv.innerHTML = "";
+    toDiv.innerHTML   = "";
 
    
-    reconciledTxns.forEach(pair => {
+    reconciledTxns
+        .filter(txn => txn.type === "from")
+        .forEach(txn => {
 
-        const checkDiv = document.createElement("div");
-        checkDiv.className = "d-flex align-items-center gap-2 mb-2 checkboxs";
+            const fromTxn = fromData.find(f => f.transactionId.toString() === txn.transactionId);
+            if (!fromTxn) return;
 
+            const wrapper = document.createElement("div");
+            wrapper.className = "d-flex align-items-center gap-2 mb-2 checkboxs";
 
-        const checkbox = document.createElement('input');
-        checkbox.type = 'checkbox';
-        checkbox.className = 'form-check-input me-2';
-        checkbox.dataset.fromId = pair.fromId;
+           
+            const checkbox = document.createElement("input");
+            checkbox.type = "checkbox";
+            checkbox.className = "form-check-input me-2";
+            checkbox.dataset.type = "from";
+            checkbox.dataset.transactionId = txn.transactionId;
 
-        checkDiv.appendChild(checkbox);
-      
-        const fromTxn = fromData.find(f => f.transactionId.toString() === pair.fromId);
-        if (fromTxn) 
-        {
-            const fromItem = document.createElement('div');
-            fromItem.className = 'txn-card px-4';
-            fromItem.innerHTML = `
+            wrapper.appendChild(checkbox);
+
+         
+            const card = document.createElement("div");
+            card.className = "txn-card px-4 w-100";
+            card.innerHTML = `
                 ${fromTxn.transactionType} 
                 ${fromTxn.date} 
-               $ ${fromTxn.amount}
+                $${fromTxn.amount}
             `;
-            checkDiv.appendChild(fromItem);
-            fromDiv.appendChild(checkDiv);
-        }   
+            wrapper.appendChild(card);
 
-       
-        pair.toIds.forEach(toId => {
-            const toTxn = toData.find(t => t.transactionId.toString() === toId);
-            if (toTxn) 
-            {
-                const toItem = document.createElement('div');
-                toItem.className = 'txn-card px-4';
-                toItem.dataset.fromId = pair.fromId;
-                toItem.dataset.toId = toTxn.transactionId;
-                toItem.innerHTML = `
-                    ${toTxn.transactionType}
-                    ${toTxn.date}
-                   $ ${toTxn.amount}
-                `;
-
-                toDiv.appendChild(toItem);
-            }
+            fromDiv.appendChild(wrapper);
         });
-    });
+
+   
+    reconciledTxns
+        .filter(txn => txn.type === "to")
+        .forEach(txn => {
+
+            const toTxn = toData.find(t => t.transactionId.toString() === txn.transactionId);
+            if (!toTxn) return;
+
+            const wrapper = document.createElement("div");
+            wrapper.className = "d-flex align-items-center gap-2 mb-2 checkboxs";
+
+            
+            const checkbox = document.createElement("input");
+            checkbox.type = "checkbox";
+            checkbox.className = "form-check-input me-2";
+            checkbox.dataset.type = "to";
+            checkbox.dataset.transactionId = txn.transactionId;
+
+            wrapper.appendChild(checkbox);
+
+           
+            const card = document.createElement("div");
+            card.className = "txn-card px-4 w-100";
+            card.innerHTML = `
+                ${toTxn.transactionType} 
+                ${toTxn.date} 
+                $${toTxn.amount}
+            `;
+            wrapper.appendChild(card);
+
+            toDiv.appendChild(wrapper);
+        });
 }
+
 
 
 function deletePairs() {
@@ -333,7 +400,7 @@ function deletePairs() {
     
       
         localStorage.setItem("reconciledTxns", JSON.stringify(reconciled));
-        localStorage.setItem("excludedTxns", JSON.stringify(excluded));
+        // localStorage.setItem("excludedTxns", JSON.stringify(excluded));
     
         alert("Selected pairs moved to Unreconciled");
     });
@@ -344,95 +411,166 @@ function deletePairs() {
 function renderExcluded() {
 
     const fromData = JSON.parse(localStorage.getItem("fromCmp")) || [];
-    const toData = JSON.parse(localStorage.getItem("toCmp")) || [];
+    const toData   = JSON.parse(localStorage.getItem("toCmp")) || [];
     const excluded = JSON.parse(localStorage.getItem("excludedTxns")) || [];
 
     const fromDiv = document.getElementById("fromCmp");
-    const toDiv = document.getElementById("toCmp");
+    const gapDiv  = document.getElementById("gap");
+    const toDiv   = document.getElementById("toCmp");
 
     fromDiv.innerHTML = "";
-    toDiv.innerHTML = "";
+    gapDiv.innerHTML  = "";
+    toDiv.innerHTML   = "";
 
-    excluded.forEach(pair => {
-
-       
-        const row = document.createElement("div");
-        row.className = "d-flex align-items-center gap-2 mb-2 checkboxs";
-
-        const checkbox = document.createElement("input");
-        checkbox.type = "checkbox";
-        checkbox.className = "form-check-input";
-        checkbox.dataset.fromId = pair.fromId;
-
-        row.appendChild(checkbox);
-
-        const fromTxn = fromData.find(f => f.transactionId.toString() === pair.fromId);
-        if (fromTxn) {
-            const fromItem = document.createElement("div");
-            fromItem.className = "txn-card px-4 w-100";
-            fromItem.innerHTML = `
-                ${fromTxn.transactionType}
-                ${fromTxn.date}
-                $ ${fromTxn.amount}
-            `;
-            row.appendChild(fromItem);
-        }
-
-        fromDiv.appendChild(row);
+    excluded.forEach(item => {
 
      
-        pair.toIds.forEach(toId => {
-            const toTxn = toData.find(t => t.transactionId.toString() === toId);
-            if (toTxn) {
-                const toItem = document.createElement("div");
-                toItem.className = "txn-card px-4";
-                toItem.dataset.fromId = pair.fromId;
-                toItem.dataset.toId = toTxn.transactionId;
-                toItem.innerHTML = `
-                    ${toTxn.transactionType}
-                    ${toTxn.date}
-                    $ ${toTxn.amount}
-                `;
-                toDiv.appendChild(toItem);
-            }
-        });
+        if (item.type === "from") {
+
+            const txn = fromData.find(f =>
+                f.transactionId.toString() === item.transactionId
+            );
+            if (!txn) return;
+
+            const wrapper = document.createElement("div");
+            wrapper.className = "d-flex align-items-start gap-2 mb-2 checkboxs";
+
+            const checkbox = document.createElement("input");
+            checkbox.type = "checkbox";
+            checkbox.className = "from-check";
+            checkbox.value = txn.transactionId;
+
+            const card = document.createElement("div");
+            card.className = "txn-card px-4 flex-grow-1 excluded";
+            card.innerHTML = `
+                <div>${txn.transactionType}</div>
+                <div>${txn.date}</div>
+                <div>$ ${txn.amount}</div>
+            `;
+
+            wrapper.appendChild(checkbox);
+            wrapper.appendChild(card);
+            fromDiv.appendChild(wrapper);
+
+           
+            gapDiv.appendChild(document.createElement("div"));
+        }
+
+    
+        if (item.type === "to") {
+
+            const txn = toData.find(t =>
+                t.transactionId.toString() === item.transactionId
+            );
+            if (!txn) return;
+
+            const wrapper = document.createElement("div");
+            wrapper.className = "d-flex align-items-start gap-2 mb-2 checkboxs";
+
+            const checkbox = document.createElement("input");
+            checkbox.type = "checkbox";
+            checkbox.className = "to-check";
+            checkbox.value = txn.transactionId;
+
+            const card = document.createElement("div");
+            card.className = "txn-card px-4 flex-grow-1 excluded";
+            card.innerHTML = `
+                <div>${txn.transactionType}</div>
+                <div>${txn.date}</div>
+                <div>$ ${txn.amount}</div>
+            `;
+
+            wrapper.appendChild(checkbox);
+            wrapper.appendChild(card);
+            toDiv.appendChild(wrapper);
+        }
     });
 }
 
 
+
 function includePairs() {
 
-    document.getElementById("includeBtn").addEventListener("click", function() {
+    document.getElementById("includeBtn").addEventListener("click", function () {
 
         const checked = document.querySelectorAll(".checkboxs input:checked");
 
         if (!checked.length) {
-            alert("Please select at least one excluded pair");
+            alert("Please select at least one excluded transaction");
             return;
         }
-    
-        let reconciled = JSON.parse(localStorage.getItem("reconciledTxns")) || [];
-        let excluded   = JSON.parse(localStorage.getItem("excludedTxns")) || [];
-    
-        checked.forEach(cb => {
-            const fromId = cb.dataset.fromId;
-    
-            const pair = excluded.find(e => e.fromId === fromId);
-            if (!pair) return;
 
-            excluded = excluded.filter(e => e.fromId !== fromId);
-    
-            reconciled.push(pair);
-    
-            const row = cb.closest(".d-flex");
+        let excluded = JSON.parse(localStorage.getItem("excludedTxns")) || [];
+
+        checked.forEach(cb => {
+
+            const type  = cb.classList.contains("from-check") ? "from" : "to";
+            const txnId = cb.value;
+
+            
+            excluded = excluded.filter(e =>
+                !(e.type === type && e.transactionId === txnId)
+            );
+
+          
+            const row = cb.closest(".checkboxs");
             if (row) row.remove();
         });
-    
+
         localStorage.setItem("excludedTxns", JSON.stringify(excluded));
-        localStorage.setItem("reconciledTxns", JSON.stringify(reconciled));
-    
-        alert("Included back to reconciled");
+
+        alert("Selected transactions included back");
+
         
+        displayTransaction();
     });
-   
+}
+
+
+function Excluded(){
+    document.getElementById("exclude").addEventListener("click", () => {
+
+        const existing = JSON.parse(localStorage.getItem("excludedTxns")) || [];
+        const newlySelected = [];
+    
+        document.querySelectorAll(".from-check:checked").forEach(cb => {
+            newlySelected.push({
+                type: "from",
+                transactionId: cb.value
+            });
+        });
+    
+        document.querySelectorAll(".to-check:checked").forEach(cb => {
+            newlySelected.push({
+                type: "to",
+                transactionId: cb.value
+            });
+        });
+    
+        if (!newlySelected.length) {
+            alert("Please select at least one transaction to exclude");
+            return;
+        }
+
+        const merged = [...existing];
+    
+        newlySelected.forEach(item => {
+            const alreadyExists = merged.some(e =>
+                e.type === item.type &&
+                e.transactionId === item.transactionId
+            );
+    
+            if (!alreadyExists) {
+                merged.push(item);
+            }
+        });
+    
+        localStorage.setItem("excludedTxns", JSON.stringify(merged));
+    
+        console.log("Excluded Transactions:", merged);
+    
+        document.querySelectorAll(".from-check:checked, .to-check:checked")
+            .forEach(cb => cb.closest(".d-flex").remove());
+    });
+    
 }
