@@ -173,6 +173,11 @@ function Login(){
 
     document.getElementById("login").addEventListener("click", function (e) {
         e.preventDefault();
+        document.querySelectorAll(".tab-link").forEach(link => {
+            link.addEventListener("click", function () {
+              document.getElementById("pageLoader").classList.remove("d-none");
+            });
+          });          
     
         const email = document.getElementById("email").value;
         const password = document.getElementById("pass").value;
@@ -278,8 +283,7 @@ function Reconciliations() {
 
         alert("Reconciliation successful");
 
-  
-        renderPairs();
+        location.reload();
     });
 }
 
@@ -338,17 +342,17 @@ function renderPairs() {
             const toTxn = toData.find(t => t.transactionId.toString() === txn.transactionId);
             if (!toTxn) return;
 
-            const wrapper = document.createElement("div");
-            wrapper.className = "d-flex align-items-center gap-2 mb-2 checkboxs";
+            // const wrapper = document.createElement("div");
+            // wrapper.className = "d-flex align-items-center gap-2 mb-2 checkboxs";
 
             
-            const checkbox = document.createElement("input");
-            checkbox.type = "checkbox";
-            checkbox.className = "form-check-input me-2";
-            checkbox.dataset.type = "to";
-            checkbox.dataset.transactionId = txn.transactionId;
+            // const checkbox = document.createElement("input");
+            // checkbox.type = "checkbox";
+            // checkbox.className = "form-check-input me-2";
+            // checkbox.dataset.type = "to";
+            // checkbox.dataset.transactionId = txn.transactionId;
 
-            wrapper.appendChild(checkbox);
+            // wrapper.appendChild(checkbox);
 
            
             const card = document.createElement("div");
@@ -358,9 +362,9 @@ function renderPairs() {
                 ${toTxn.date} 
                 $${toTxn.amount}
             `;
-            wrapper.appendChild(card);
+            // wrapper.appendChild(card);
 
-            toDiv.appendChild(wrapper);
+            toDiv.appendChild(card);
         });
 }
 
@@ -400,9 +404,10 @@ function deletePairs() {
     
       
         localStorage.setItem("reconciledTxns", JSON.stringify(reconciled));
-        // localStorage.setItem("excludedTxns", JSON.stringify(excluded));
+        // localStorage.setItem("excludedTxns", JSON.stringify(excluded)) 
     
         alert("Selected pairs moved to Unreconciled");
+        location.reload(); 
     });
         
 }
@@ -522,7 +527,7 @@ function includePairs() {
         alert("Selected transactions included back");
 
         
-        displayTransaction();
+        location.reload();
     });
 }
 

@@ -26,9 +26,9 @@
 
         <div class="row align-items-center mb-3">
             <div class="col-4">
-                <span class="me-2"><a href="transaction.html">Unreconciled</a></span>
-                <span class="me-2"><a href="reconciled.html">Reconciled</a></span>
-                <span><a href="exclude.html">Exclude</a></span>
+                <span class="me-2"><a href="transaction.html" class="tab-link">Unreconciled</a></span>
+                <span class="me-2"><a href="reconciled.html" class="tab-link">Reconciled</a></span>
+                <span><a href="exclude.html" class="tab-link">Exclude</a></span>
             </div>
 
             <div class="col-4 text-center"></div>
@@ -36,6 +36,7 @@
             <div class="col-4 text-end">
                 <button type="button" id="reconciledBtn" class="btn btn-success px-4">Reconciliation</button>
                 <button type="button" id="exclude" class="btn btn-warning px-4">Exclude</button>
+                <button type="button" id="logoutBtn" class="btn btn-warning px-4">LogOut</button>
             </div>
         </div>
 
@@ -45,13 +46,26 @@
             <div class="col-4" id="toCmp"></div>
         </div>
     </div>
-
+    <div id="pageLoader" class="loader-overlay d-none">
+        <div class="spinner-border text-light" role="status"></div>
+      </div>
+      
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
     <script src="script.js"></script>
     <script>
         document.addEventListener("DOMContentLoaded", () => {
+            document.querySelectorAll(".tab-link").forEach(link => {
+                link.addEventListener("click", function () {
+                    document.getElementById("pageLoader").classList.remove("d-none");
+                });
+            });
+
+            window.addEventListener("beforeunload", () => {
+                document.getElementById("pageLoader").classList.remove("d-none");
+            });
+
             displayTransaction();
 
             const currentPage = window.location.pathname.split("/").pop();
@@ -86,6 +100,7 @@
 
                 Reconciliations();
                 Excluded(); 
+                LogOut();
         });
     </script>
 </body>
